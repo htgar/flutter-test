@@ -1,0 +1,49 @@
+name: doc_vault
+description: "AI Powered Document storage tool - fully on device"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  cactus: ^0.2.7
+  google_mlkit_text_recognition: ^0.14.0
+
+  path_provider: ^2.1.5
+  shared_preferences: ^2.3.5
+
+  objectbox: ^4.1.0
+  objectbox_flutter_libs: ^4.1.0
+
+  file_picker: ^8.1.7
+  image_picker: ^1.1.2
+
+  record: ^6.1.1
+  audioplayers: ^6.1.0
+
+  pdf: ^3.11.1
+  syncfusion_flutter_pdf: ^28.1.36
+
+  uuid: ^4.5.1
+  path: any
+  intl: ^0.18.1
+  provider: ^6.1.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  build_runner: ^2.4.14
+  objectbox_generator: ^4.1.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/

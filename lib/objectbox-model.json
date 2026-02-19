@@ -1,0 +1,165 @@
+{
+  "_note1": "KEEP THIS FILE! Check it into a version control system (VCS) like git.",
+  "_note2": "ObjectBox manages crucial IDs for your object model. See docs for details.",
+  "_note3": "If you have VCS merge conflicts, you must resolve them according to ObjectBox docs.",
+  "entities": [
+    {
+      "id": "1:3040490343934709691",
+      "lastPropertyId": "5:574673943305105064",
+      "name": "ChatMessage",
+      "properties": [
+        {
+          "id": "1:8451130701916918622",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:8534631136790241414",
+          "name": "role",
+          "type": 9
+        },
+        {
+          "id": "3:7339282398222895344",
+          "name": "content",
+          "type": 9
+        },
+        {
+          "id": "4:1985555547367480624",
+          "name": "createdAt",
+          "type": 6
+        },
+        {
+          "id": "5:574673943305105064",
+          "name": "documentFilter",
+          "type": 9
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "2:374231237533166931",
+      "lastPropertyId": "9:4053848537660163636",
+      "name": "Document",
+      "properties": [
+        {
+          "id": "1:3446877692855599151",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:2688584624391781680",
+          "name": "uuid",
+          "type": 9
+        },
+        {
+          "id": "3:4596045335047754983",
+          "name": "title",
+          "type": 9
+        },
+        {
+          "id": "4:5372652277015389171",
+          "name": "content",
+          "type": 9
+        },
+        {
+          "id": "5:7312250160755997701",
+          "name": "filePath",
+          "type": 9
+        },
+        {
+          "id": "6:5888211216324105073",
+          "name": "fileType",
+          "type": 9
+        },
+        {
+          "id": "7:4103181338233277584",
+          "name": "embeddingText",
+          "type": 9
+        },
+        {
+          "id": "8:5595671603263352817",
+          "name": "createdAt",
+          "type": 6
+        },
+        {
+          "id": "9:4053848537660163636",
+          "name": "updatedAt",
+          "type": 6
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "3:7215894839994671295",
+      "lastPropertyId": "3:5837480773991294852",
+      "name": "DocumentEmbedding",
+      "properties": [
+        {
+          "id": "1:4802943869816932518",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:7973650890448837365",
+          "name": "documentId",
+          "type": 6
+        },
+        {
+          "id": "3:5837480773991294852",
+          "name": "vector",
+          "type": 9
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "4:4582771193448909930",
+      "lastPropertyId": "4:5353702442069352481",
+      "name": "Tag",
+      "properties": [
+        {
+          "id": "1:6832329266362686137",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:7405504154080916295",
+          "name": "name",
+          "type": 9
+        },
+        {
+          "id": "3:94224896591223523",
+          "name": "color",
+          "type": 9
+        },
+        {
+          "id": "4:5353702442069352481",
+          "name": "createdAt",
+          "type": 6
+        }
+      ],
+      "relations": [
+        {
+          "id": "1:8205060233561538474",
+          "name": "documents",
+          "targetId": "2:374231237533166931"
+        }
+      ]
+    }
+  ],
+  "lastEntityId": "4:4582771193448909930",
+  "lastIndexId": "0:0",
+  "lastRelationId": "1:8205060233561538474",
+  "lastSequenceId": "0:0",
+  "modelVersion": 5,
+  "modelVersionParserMinimum": 5,
+  "retiredEntityUids": [],
+  "retiredIndexUids": [],
+  "retiredPropertyUids": [],
+  "retiredRelationUids": [],
+  "version": 1
+}
