@@ -46,6 +46,7 @@ class AIService extends ChangeNotifier {
             _status = 'Downloading: ${(progress * 100).toStringAsFixed(0)}%';
           } else if (isError) {
             _status = 'Download error: $status';
+            debugPrint('Cactus download error: $status');
           } else {
             _status = status;
           }
