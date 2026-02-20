@@ -10,7 +10,16 @@ class AIService extends ChangeNotifier {
   factory AIService() => _instance;
   AIService._internal();
 
+  static const bool _useNativeEmbeddings = false;
+  static const String _chatSystemPrompt = '''
+You are a helpful assistant for a local document storage app.
+If document context is provided, use it when answering file-related questions.
+If no document context is provided, answer as a normal general-purpose assistant.
+Be concise and helpful.
+''';
+
   CactusLM? _lm;
+  final List<ChatMessage> _conversation = [];
   bool _isInitialized = false;
   bool _isLoading = false;
   double _downloadProgress = 0.0;
@@ -35,17 +44,18 @@ class AIService extends ChangeNotifier {
       notifyListeners();
 
       const modelUrl =
-          'https://huggingface.co/cactus-community/qwen3-0.6b-gguf/resolve/main/qwen3-0.6b-q4_0.gguf';
+          'https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf';
 
       final downloaded = await _lm!.download(
         modelUrl: modelUrl,
-        modelFilename: 'qwen3-0.6b-q4_0.gguf',
+        modelFilename: 'Qwen3-0.6B-Q4_0.gguf',
         onProgress: (progress, status, isError) {
           if (progress != null) {
             _downloadProgress = progress;
             _status = 'Downloading: ${(progress * 100).toStringAsFixed(0)}%';
           } else if (isError) {
             _status = 'Download error: $status';
+            debugPrint('Cactus download error: $status');
           } else {
             _status = status;
           }
@@ -61,8 +71,9 @@ class AIService extends ChangeNotifier {
       notifyListeners();
 
       final initialized = await _lm!.init(
-        modelFilename: 'qwen3-0.6b-q4_0.gguf',
-        generateEmbeddings: true,
+        modelFilename: 'Qwen3-0.6B-Q4_0.gguf',
+        // Keep completion-only mode to avoid iOS native crashes in sampler/logits.
+        generateEmbeddings: false,
         threads: 4,
         onProgress: (progress, status, isError) {
           if (status.isNotEmpty) {
@@ -89,14 +100,12 @@ class AIService extends ChangeNotifier {
   }
 
   Future<List<double>> generateEmbedding(String text) async {
-    if (_lm == null || !_isInitialized) {
-      return _generateLocalEmbedding(text);
-    }
-
-    try {
-      return await _lm!.embedding(text, mode: 'local');
-    } catch (e) {
-      debugPrint('Cactus embedding failed: $e');
+    if (_useNativeEmbeddings && _lm != null && _isInitialized) {
+      try {
+        return await _lm!.embedding(text, mode: 'local');
+      } catch (e) {
+        debugPrint('Cactus embedding failed: $e');
+      }
     }
     return _generateLocalEmbedding(text);
   }
@@ -123,11 +132,12 @@ class AIService extends ChangeNotifier {
 
   Future<String> askQuestion(String question,
       {List<int>? documentIds, String? filter}) async {
+    if (_lm == null || !_isInitialized) {
+      throw StateError('AI model is not initialized');
+    }
+
     final db = VectorDatabase();
     final context = StringBuffer();
-
-    final queryEmbedding = await generateEmbedding(question);
-    final similarDocs = db.similaritySearch(queryEmbedding, limit: 5);
 
     List<Document> relevantDocs;
     if (documentIds != null && documentIds.isNotEmpty) {
@@ -138,10 +148,17 @@ class AIService extends ChangeNotifier {
     } else if (filter != null && filter.isNotEmpty) {
       relevantDocs = db.getDocumentsByType(filter);
     } else {
-      relevantDocs = similarDocs
-          .map((e) => db.documents.get(e.key))
-          .whereType<Document>()
-          .toList();
+      final hasEmbeddings = db.embeddings.getAll().isNotEmpty;
+      if (hasEmbeddings) {
+        final queryEmbedding = await generateEmbedding(question);
+        final similarDocs = db.similaritySearch(queryEmbedding, limit: 5);
+        relevantDocs = similarDocs
+            .map((e) => db.documents.get(e.key))
+            .whereType<Document>()
+            .toList();
+      } else {
+        relevantDocs = db.getAllDocuments().take(5).toList();
+      }
     }
 
     for (final doc in relevantDocs.take(5)) {
@@ -150,47 +167,50 @@ class AIService extends ChangeNotifier {
           .writeln(doc.content.substring(0, doc.content.length.clamp(0, 2000)));
       context.writeln('');
     }
+    final contextText = context.toString();
+    final hasContext = contextText.trim().isNotEmpty;
 
-    if (_lm != null && _isInitialized) {
-      try {
-        final systemPrompt =
-            '''You are a helpful assistant answering questions about documents in a document storage system.
-Use the following document context to answer the user's question. If the answer is not in the context, say so.
-Be concise and helpful.
+    try {
+      final modelUserPrompt =
+          _buildModelUserPrompt(question, contextText, hasContext);
+      final messages = <ChatMessage>[
+        ChatMessage(role: 'system', content: _chatSystemPrompt),
+        ..._conversation,
+        ChatMessage(role: 'user', content: modelUserPrompt),
+      ];
 
-Context:
-$context''';
+      final result = await _lm!.completion(
+        messages,
+        maxTokens: 500,
+        temperature: 0.7,
+        stopSequences: const ['<|im_end|>'],
+      );
 
-        final result = await _lm!.completion(
-          [
-            ChatMessage(role: 'system', content: systemPrompt),
-            ChatMessage(role: 'user', content: question),
-          ],
-          maxTokens: 500,
-          temperature: 0.7,
-        );
-
-        return result.text;
-      } catch (e) {
-        debugPrint('Cactus query failed: $e');
-        return _generateLocalResponse(question, context.toString());
+      final answer = result.text.trim();
+      if (answer.isEmpty) {
+        throw StateError('Model returned an empty response');
       }
-    }
 
-    return _generateLocalResponse(question, context.toString());
+      _conversation.add(ChatMessage(role: 'user', content: modelUserPrompt));
+      _conversation.add(ChatMessage(role: 'assistant', content: answer));
+      return answer;
+    } catch (e) {
+      debugPrint('Cactus query failed: $e');
+      rethrow;
+    }
   }
 
-  String _generateLocalResponse(String question, String context) {
-    return '''Based on the documents in your library:
+  String _buildModelUserPrompt(
+      String question, String contextText, bool hasContext) {
+    if (hasContext) {
+      return '''Reference context from user documents:
+$contextText
 
-$context
+Question:
+$question''';
+    }
 
----
-
-I found relevant documents. Please wait for the AI model to finish loading for more detailed answers.
-
-Your question was: "$question"
-''';
+    return question;
   }
 
   Future<void> embedDocument(Document doc) async {
@@ -198,12 +218,21 @@ Your question was: "$question"
     await VectorDatabase().saveEmbedding(doc.id, embedding);
   }
 
-  void reset() {
-    _lm?.rewind();
+  Future<void> reset() async {
+    _conversation.clear();
+    if (_lm != null && _isInitialized) {
+      try {
+        await _lm!.rewind();
+      } catch (e) {
+        debugPrint('Cactus rewind failed: $e');
+      }
+    }
   }
 
   void unload() {
     _lm?.dispose();
+    _lm = null;
+    _conversation.clear();
     _isInitialized = false;
     _status = 'Not initialized';
     notifyListeners();

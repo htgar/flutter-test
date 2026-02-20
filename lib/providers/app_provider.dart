@@ -169,6 +169,7 @@ class AppProvider extends ChangeNotifier {
 
   Future<void> clearChatHistory() async {
     await _db.clearChatHistory();
+    await _ai.reset();
     _chatHistory = [];
     notifyListeners();
   }
